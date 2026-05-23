@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProductBySlug } from "@/lib/mock-products";
+import { ApiError } from "@/lib/api";
+import { getProductBySlug } from "@/lib/products";
+
+export const dynamic = "force-dynamic";
 
 type ProductDetailPageProps = {
   params: Promise<{
@@ -12,27 +15,39 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
 
-  if (!product) {
-    notFound();
+  let product;
+
+  try {
+    product = await getProductBySlug(slug);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      notFound();
+    }
+
+    throw error;
   }
+
+  const isLowStock = product.stock_quantity <= product.low_stock_threshold;
 
   return (
     <section className="space-y-8">
       <div>
         <Link
           href="/products"
-          className="text-sm font-medium text-slate-800 hover:text-slate-900"
+          className="text-sm font-medium text-slate-600 hover:text-slate-900"
         >
           Back to products
         </Link>
       </div>
+
       <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="aspect-4/3 bg-slate-100">
+          <div className="aspect-[4/3] bg-slate-100">
             <img
-              src={product.imageUrl}
+              src={
+                product.image_url ?? "https://placehold.co/800x800?text=Product"
+              }
               alt={product.name}
               className="h-full w-full object-cover"
             />
@@ -41,18 +56,22 @@ export default async function ProductDetailPage({
 
         <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="space-y-2">
-            <p className="text-sm text-slate-500">{product.category}</p>
+            <p className="text-sm text-slate-500">SKU: {product.sku}</p>
             <h1 className="text-3xl font-semibold text-slate-900">
               {product.name}
             </h1>
-            <p className="text-slate-600">{product.shortDescription}</p>
+            <p className="text-slate-600">{product.description}</p>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium capitalize text-slate-700">
-              {product.status}
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+              {product.is_active ? "Active" : "Inactive"}
             </span>
-            <span className="text-sm text-slate-500">SKU: {product.sku}</span>
+            {isLowStock ? (
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
+                Low stock
+              </span>
+            ) : null}
           </div>
 
           <div className="space-y-1">
@@ -60,15 +79,8 @@ export default async function ProductDetailPage({
               ${product.price}
             </p>
             <p className="text-sm text-slate-500">
-              {product.inventory} units currently in stock
+              {product.stock_quantity} units currently in stock
             </p>
-          </div>
-
-          <div className="space-y-2 border-t border-slate-200 pt-6">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Description
-            </h2>
-            <p className="leading-7 text-slate-700">{product.description}</p>
           </div>
         </div>
       </div>
