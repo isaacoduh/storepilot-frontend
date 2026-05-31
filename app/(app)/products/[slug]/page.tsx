@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { getProductBySlug } from "@/lib/products";
+import { formatMoney } from "@/lib/format";
+import AddToCartButton from "./add-to-cart-button";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,8 @@ export default async function ProductDetailPage({
   }
 
   const isLowStock = product.stock_quantity <= product.low_stock_threshold;
+  const description = product.description ?? "No description available.";
+  const price = formatMoney(product.price, product.currency);
 
   return (
     <section className="space-y-8">
@@ -60,7 +64,7 @@ export default async function ProductDetailPage({
             <h1 className="text-3xl font-semibold text-slate-900">
               {product.name}
             </h1>
-            <p className="text-slate-600">{product.description}</p>
+            <p className="text-slate-600">{description}</p>
           </div>
 
           <div className="flex items-center gap-3">
@@ -75,13 +79,16 @@ export default async function ProductDetailPage({
           </div>
 
           <div className="space-y-1">
-            <p className="text-3xl font-semibold text-slate-900">
-              ${product.price}
-            </p>
+            <p className="text-3xl font-semibold text-slate-900">{price}</p>
             <p className="text-sm text-slate-500">
               {product.stock_quantity} units currently in stock
             </p>
           </div>
+
+          <AddToCartButton
+            productId={product.id}
+            disabled={!product.is_active || product.stock_quantity <= 0}
+          />
         </div>
       </div>
     </section>

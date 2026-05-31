@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getProducts } from "@/lib/products";
+import { formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,12 @@ export default async function ProductsPage() {
         {products.map((product) => {
           const isLowStock =
             product.stock_quantity <= product.low_stock_threshold;
+
+          const description =
+            product.short_description ??
+            product.description ??
+            "No description available";
+          const price = formatMoney(product.price, product.currency);
 
           return (
             <article
@@ -54,13 +61,13 @@ export default async function ProductsPage() {
                 </div>
 
                 <p className="text-sm leading-6 text-slate-600">
-                  {product.description}
+                  {description}
                 </p>
 
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-lg font-semibold text-slate-900">
-                      ${product.price}
+                      {price}
                     </p>
                     <p
                       className={

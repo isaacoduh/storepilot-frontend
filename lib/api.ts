@@ -1,3 +1,5 @@
+import axios, { AxiosError } from "axios";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export class ApiError extends Error {
@@ -10,27 +12,56 @@ export class ApiError extends Error {
   }
 }
 
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
 export async function apiGet<T>(path: string): Promise<T> {
   if (!API_BASE_URL) {
     throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    cache: "no-store",
-  });
+  try {
+    const response = await apiClient.get<T>(path);
+    return response.data;
+  } catch (error) {
+    if (error instanceof AxiosError) {
+      const detail = error.response?.data?.detail;
 
-  if (!response.ok) {
-    let message = "Request failed";
-
-    try {
-      const body = await response.json();
-      message = body.detail ?? message;
-    } catch (error) {
-      // keep fallback message
+      throw new ApiError(
+        typeof detail === "string" ? detail : "Request failed",
+        error.response?.status ?? 500
+      );
     }
 
-    throw new ApiError(message, response.status);
+    throw error;
+  }
+}
+
+export async function apiPost<TResponse, TRequest>(
+  path: string,
+  body: TRequest
+): Promise<TResponse> {
+  if (!API_BASE_URL) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured");
   }
 
-  return response.json() as Promise<T>;
+  try {
+    const response = await apiClient.post<TResponse>(path, body);
+    return response.data;
+  } catch (error) {
+    if (error instanceof AxiosError) {
+      const detail = error.response?.data?.detail;
+      throw new ApiError(
+        typeof detail === "string"
+          ? detail
+          : (detail?.message ?? "Request failed"),
+        error.response?.status ?? 500
+      );
+    }
+    throw error;
+  }
 }

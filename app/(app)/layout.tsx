@@ -9,6 +9,7 @@ const navItems = [
   { href: "/products", label: "Products" },
   { href: "/orders", label: "Orders" },
   { href: "/settings", label: "Settings" },
+  { href: "/cart", label: "Cart" },
 ];
 
 export default function AppLayout({ children }: AppLayoutProps) {
