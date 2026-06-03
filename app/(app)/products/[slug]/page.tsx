@@ -30,7 +30,9 @@ export default async function ProductDetailPage({
     throw error;
   }
 
-  const isLowStock = product.stock_quantity <= product.low_stock_threshold;
+  const isOutOfStock = product.stock_quantity <= 0;
+  const isLowStock =
+    !isOutOfStock && product.stock_quantity <= product.low_stock_threshold;
   const description = product.description ?? "No description available.";
   const price = formatMoney(product.price, product.currency);
 
@@ -69,7 +71,7 @@ export default async function ProductDetailPage({
 
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-              {product.is_active ? "Active" : "Inactive"}
+              {isOutOfStock ? "Out of stock" : "In stock"}
             </span>
             {isLowStock ? (
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
@@ -87,7 +89,8 @@ export default async function ProductDetailPage({
 
           <AddToCartButton
             productId={product.id}
-            disabled={!product.is_active || product.stock_quantity <= 0}
+            maxQuantity={product.stock_quantity}
+            disabled={!product.is_active || isOutOfStock}
           />
         </div>
       </div>

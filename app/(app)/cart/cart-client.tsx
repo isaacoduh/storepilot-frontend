@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getCartSubtotal, hydrateCartItems } from "@/lib/cart";
 import { useCartStore } from "@/lib/cart-store";
@@ -194,6 +195,14 @@ export default function CartClient() {
       const result = await createCheckout(request);
       const stripeSession = await createStripeCheckoutSession(result.order_id);
 
+      window.sessionStorage.setItem(
+        "storepilot-last-order",
+        JSON.stringify({
+          order_number: result.order_number,
+          customer_email: form.customer_email.trim(),
+        })
+      );
+
       clearCart();
 
       window.location.href = stripeSession.checkout_url;
@@ -211,16 +220,26 @@ export default function CartClient() {
   return (
     <section className="space-y-8">
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold text-slate-900">Cart</h1>
+        <h1 className="text-3xl font-semibold text-slate-900">
+          Cart and checkout
+        </h1>
         <p className="max-w-2xl text-slate-600">
-          Prices, stock, discounts, shipping, and totals are confirmed by the
-          backend.
+          Review your items, enter shipping details, preview server-confirmed
+          totals, then pay with Stripe. No login required.
         </p>
       </div>
 
       {hydratedItems.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="text-slate-600">Your cart is empty.</div>
+        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="space-y-4">
+            <p className="text-slate-600">Your cart is empty.</p>
+            <Link
+              href="/products"
+              className="inline-flex rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+            >
+              Shop products
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[1fr_380px]">

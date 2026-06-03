@@ -35,12 +35,19 @@ export default async function OrderPage({
 
   return (
     <section className="space-y-8">
-      <div>
+      <div className="space-y-3">
+        <p className="text-sm font-medium uppercase tracking-wide text-slate-500">
+          Order confirmation
+        </p>
         <h1 className="text-3xl font-semibold text-slate-900">
           Order {order.order_number}
         </h1>
-        <p className="mt-2 text-slate-600">
-          Status: {order.status} · Payment: {order.payment_status}
+        <p className="text-slate-600">
+          Payment: {order.payment_status} · Order status: {order.status}
+        </p>
+        <p className="max-w-2xl text-sm text-slate-600">
+          A confirmation email is sent after payment is confirmed. Save this
+          order number and use the checkout email address to look it up again.
         </p>
       </div>
 

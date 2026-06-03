@@ -1,97 +1,89 @@
 import Link from "next/link";
+import ProductCard from "@/components/product-card";
+import { getCategories } from "@/lib/categories";
 import { getProducts } from "@/lib/products";
-import { formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductsPage() {
-  const products = await getProducts();
+type ProductsPageProps = {
+  searchParams: Promise<{ category?: string }>;
+};
+
+export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+  const { category } = await searchParams;
+
+  const [products, categories] = await Promise.all([
+    getProducts(category),
+    getCategories(),
+  ]);
+
+  const categoriesById = new Map(categories.map((item) => [item.id, item]));
+  const activeCategory = categories.find((item) => item.slug === category);
 
   return (
     <section className="space-y-8">
-      <div className="space-y-2">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-slate-500">
-          Catalog
-        </p>
-        <h1 className="text-3xl font-semibold text-slate-900">Products</h1>
-        <p className="max-w-2xl text-slate-600">
-          Live product catalog loaded from the StorePilot backend.
-        </p>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-2">
+          <p className="text-sm font-medium uppercase tracking-wide text-slate-500">
+            Shop
+          </p>
+          <h1 className="text-3xl font-semibold text-slate-900">
+            {activeCategory ? activeCategory.name : "All products"}
+          </h1>
+          <p className="max-w-2xl text-slate-600">
+            Browse products, check stock, and add items to your cart.
+          </p>
+        </div>
+
+        <Link
+          href="/cart"
+          className="w-fit rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-white"
+        >
+          Go to cart
+        </Link>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {products.map((product) => {
-          const isLowStock =
-            product.stock_quantity <= product.low_stock_threshold;
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/products"
+          className={
+            !category
+              ? "rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
+              : "rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-slate-900"
+          }
+        >
+          All
+        </Link>
+        {categories.map((item) => (
+          <Link
+            key={item.id}
+            href={`/products?category=${item.slug}`}
+            className={
+              item.slug === category
+                ? "rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
+                : "rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-slate-900"
+            }
+          >
+            {item.name}
+          </Link>
+        ))}
+      </div>
 
-          const description =
-            product.short_description ??
-            product.description ??
-            "No description available";
-          const price = formatMoney(product.price, product.currency);
-
-          return (
-            <article
+      {products.length === 0 ? (
+        <div className="rounded-lg border border-slate-200 bg-white p-6 text-slate-600">
+          No products found for this category.
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {products.map((product) => (
+            <ProductCard
               key={product.id}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-            >
-              <div className="aspect-[4/3] bg-slate-100">
-                <img
-                  src={
-                    product.image_url ??
-                    "https://placehold.co/800x800?text=Product"
-                  }
-                  alt={product.name}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
-              <div className="space-y-4 p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-sm text-slate-500">SKU: {product.sku}</p>
-                    <h2 className="text-xl font-semibold text-slate-900">
-                      {product.name}
-                    </h2>
-                  </div>
-
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                    {product.is_active ? "Active" : "Inactive"}
-                  </span>
-                </div>
-
-                <p className="text-sm leading-6 text-slate-600">
-                  {description}
-                </p>
-
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-lg font-semibold text-slate-900">
-                      {price}
-                    </p>
-                    <p
-                      className={
-                        isLowStock
-                          ? "text-sm font-medium text-amber-700"
-                          : "text-sm text-slate-500"
-                      }
-                    >
-                      {product.stock_quantity} in stock
-                    </p>
-                  </div>
-
-                  <Link
-                    href={`/products/${product.slug}`}
-                    className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
-                  >
-                    View details
-                  </Link>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+              product={product}
+              category={categoriesById.get(product.category_id)}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
