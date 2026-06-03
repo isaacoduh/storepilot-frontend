@@ -18,19 +18,39 @@ export type CheckoutRequest = {
   shipping_address: CheckoutShippingAddress;
 };
 
-export type CheckoutResponse = {
+export type CheckoutResponse = CheckoutPreviewResponse & {
   order_id: string;
   order_number: string;
   status: string;
   payment_status: string;
+};
+
+export type CheckoutItemResponse = {
+  product_id: string;
+  product_name: string;
+  product_sku: string;
+  quantity: number;
+  unit_price: string;
+  line_total: string;
+};
+
+export type CheckoutPreviewResponse = {
   currency: string;
   subtotal: string;
   discount_total: string;
   shipping_total: string;
   tax_total: string;
   grand_total: string;
+  items: CheckoutItemResponse[];
 };
 
 export function createCheckout(request: CheckoutRequest) {
   return apiPost<CheckoutResponse, CheckoutRequest>("/checkout", request);
+}
+
+export function previewCheckout(request: CheckoutRequest) {
+  return apiPost<CheckoutPreviewResponse, CheckoutRequest>(
+    "/checkout/preview",
+    request
+  );
 }

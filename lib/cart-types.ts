@@ -1,4 +1,4 @@
-import type { Product } from "@/lib/products";
+import type { ProductLookupItem } from "@/lib/products";
 
 export type CartItem = {
   product_id: string;
@@ -6,6 +6,6 @@ export type CartItem = {
 };
 
 export type HydratedCartItem = CartItem & {
-  product: Product;
+  product: ProductLookupItem;
   line_total: number;
 };

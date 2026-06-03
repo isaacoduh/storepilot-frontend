@@ -1,9 +1,9 @@
 import type { CartItem, HydratedCartItem } from "./cart-types";
-import type { Product } from "./products";
+import type { ProductLookupItem } from "./products";
 
 export function hydrateCartItems(
   cartItems: CartItem[],
-  products: Product[]
+  products: ProductLookupItem[]
 ): HydratedCartItem[] {
   const productsById = new Map(
     products.map((product) => [product.id, product])

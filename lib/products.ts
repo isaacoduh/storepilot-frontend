@@ -1,4 +1,5 @@
-import { apiGet } from "@/lib/api";
+import { apiGet, apiPost } from "@/lib/api";
+
 
 export type Product = {
   id: string;
@@ -20,6 +21,20 @@ export type Product = {
   updated_at: string;
 };
 
+export type ProductLookupItem = Pick<
+  Product,
+  | "id"
+  | "name"
+  | "slug"
+  | "sku"
+  | "price"
+  | "currency"
+  | "stock_quantity"
+  | "image_url"
+  | "is_active"
+  | "unit"
+>;
+
 export function getProducts(categorySlug?: string) {
   const searchParams = new URLSearchParams();
 
@@ -36,4 +51,11 @@ export function getProducts(categorySlug?: string) {
 
 export function getProductBySlug(slug: string) {
   return apiGet<Product>(`/products/${slug}`);
+}
+
+export function lookupProducts(productIds: string[]) {
+  return apiPost<ProductLookupItem[], { product_ids: string[] }>(
+    "/products/lookup",
+    { product_ids: productIds }
+  );
 }
