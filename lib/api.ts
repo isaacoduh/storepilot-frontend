@@ -19,6 +19,33 @@ export const apiClient = axios.create({
   },
 });
 
+apiClient.interceptors.request.use((config) => {
+  if (typeof window === "undefined") {
+    return config;
+  }
+
+  const rawAuth = window.localStorage.getItem("storepilot-auth");
+
+  if (!rawAuth) {
+    return config;
+  }
+
+  try {
+    const parsed = JSON.parse(rawAuth) as {
+      state?: { accessToken?: string | null };
+    };
+    const token = parsed.state?.accessToken;
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    window.localStorage.removeItem("storepilot-auth");
+  }
+
+  return config;
+});
+
 export async function apiGet<T>(path: string): Promise<T> {
   if (!API_BASE_URL) {
     throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
