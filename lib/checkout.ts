@@ -44,6 +44,15 @@ export type CheckoutPreviewResponse = {
   items: CheckoutItemResponse[];
 };
 
+export type StripeCheckoutSessionRequest = {
+  order_id: string;
+};
+
+export type StripeCheckoutSessionResponse = {
+  checkout_url: string;
+  stripe_checkout_session_id: string;
+};
+
 export function createCheckout(request: CheckoutRequest) {
   return apiPost<CheckoutResponse, CheckoutRequest>("/checkout", request);
 }
@@ -52,5 +61,12 @@ export function previewCheckout(request: CheckoutRequest) {
   return apiPost<CheckoutPreviewResponse, CheckoutRequest>(
     "/checkout/preview",
     request
+  );
+}
+
+export function createStripeCheckoutSession(orderId: string) {
+  return apiPost<StripeCheckoutSessionResponse, StripeCheckoutSessionRequest>(
+    "/checkout/stripe-session",
+    { order_id: orderId }
   );
 }

@@ -1,6 +1,5 @@
 import { apiGet, apiPost } from "@/lib/api";
 
-
 export type Product = {
   id: string;
   name: string;

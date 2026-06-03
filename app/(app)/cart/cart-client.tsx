@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { getCartSubtotal, hydrateCartItems } from "@/lib/cart";
 import { useCartStore } from "@/lib/cart-store";
 import {
   createCheckout,
+  createStripeCheckoutSession,
   previewCheckout,
   type CheckoutPreviewResponse,
   type CheckoutRequest,
@@ -36,7 +36,6 @@ const initialFormState: CheckoutFormState = {
 };
 
 export default function CartClient() {
-  const router = useRouter();
   const { items, updateQuantity, removeItem, clearCart } = useCartStore();
 
   const [products, setProducts] = useState<ProductLookupItem[]>([]);
@@ -49,38 +48,37 @@ export default function CartClient() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-  let mounted = true;
-  const productIds = items.map((item) => item.product_id);
+    let mounted = true;
+    const productIds = items.map((item) => item.product_id);
 
-  if (productIds.length === 0) {
-    return;
-  }
+    if (productIds.length === 0) {
+      return;
+    }
 
-  Promise.resolve()
-    .then(() => {
-      if (mounted) setIsLoading(true);
-      return lookupProducts(productIds);
-    })
-    .then((data) => {
-      if (mounted) setProducts(data);
-    })
-    .catch((error) => {
-      if (mounted) {
-        setProducts([]);
-        setMessage(
-          error instanceof Error ? error.message : "Cart refresh failed."
-        );
-      }
-    })
-    .finally(() => {
-      if (mounted) setIsLoading(false);
-    });
+    Promise.resolve()
+      .then(() => {
+        if (mounted) setIsLoading(true);
+        return lookupProducts(productIds);
+      })
+      .then((data) => {
+        if (mounted) setProducts(data);
+      })
+      .catch((error) => {
+        if (mounted) {
+          setProducts([]);
+          setMessage(
+            error instanceof Error ? error.message : "Cart refresh failed."
+          );
+        }
+      })
+      .finally(() => {
+        if (mounted) setIsLoading(false);
+      });
 
-  return () => {
-    mounted = false;
-  };
-}, [items]);
-
+    return () => {
+      mounted = false;
+    };
+  }, [items]);
 
   const hydratedItems = useMemo(
     () => hydrateCartItems(items, products),
@@ -88,7 +86,8 @@ export default function CartClient() {
   );
 
   const subtotal = getCartSubtotal(hydratedItems);
-  const currency = preview?.currency ?? hydratedItems[0]?.product.currency ?? "GBP";
+  const currency =
+    preview?.currency ?? hydratedItems[0]?.product.currency ?? "GBP";
 
   function updateFormField(field: keyof CheckoutFormState, value: string) {
     setForm((current) => ({
@@ -193,14 +192,11 @@ export default function CartClient() {
     try {
       await previewCheckout(request);
       const result = await createCheckout(request);
+      const stripeSession = await createStripeCheckoutSession(result.order_id);
 
       clearCart();
 
-      router.push(
-        `/orders/${result.order_number}?email=${encodeURIComponent(
-          request.customer_email
-        )}`
-      );
+      window.location.href = stripeSession.checkout_url;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Checkout failed.");
     } finally {
@@ -217,7 +213,8 @@ export default function CartClient() {
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold text-slate-900">Cart</h1>
         <p className="max-w-2xl text-slate-600">
-          Prices, stock, discounts, shipping, and totals are confirmed by the backend.
+          Prices, stock, discounts, shipping, and totals are confirmed by the
+          backend.
         </p>
       </div>
 
@@ -236,13 +233,15 @@ export default function CartClient() {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-sm text-slate-500">SKU: {item.product.sku}</p>
+                      <p className="text-sm text-slate-500">
+                        SKU: {item.product.sku}
+                      </p>
                       <h2 className="text-lg font-semibold text-slate-900">
                         {item.product.name}
                       </h2>
                       <p className="text-sm text-slate-600">
-                        {formatMoney(item.product.price, item.product.currency)} /{" "}
-                        {item.product.unit}
+                        {formatMoney(item.product.price, item.product.currency)}{" "}
+                        / {item.product.unit}
                       </p>
                     </div>
 
@@ -265,7 +264,10 @@ export default function CartClient() {
                       max={item.product.stock_quantity}
                       value={item.quantity}
                       onChange={(event) =>
-                        handleQuantityChange(item.product_id, event.target.value)
+                        handleQuantityChange(
+                          item.product_id,
+                          event.target.value
+                        )
                       }
                       className="w-24 rounded-md border border-slate-300 px-3 py-2 text-sm"
                     />
@@ -306,28 +308,36 @@ export default function CartClient() {
                   type="text"
                   placeholder="Address line 1"
                   value={form.line1}
-                  onChange={(event) => updateFormField("line1", event.target.value)}
+                  onChange={(event) =>
+                    updateFormField("line1", event.target.value)
+                  }
                   className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
                 />
                 <input
                   type="text"
                   placeholder="Address line 2 optional"
                   value={form.line2}
-                  onChange={(event) => updateFormField("line2", event.target.value)}
+                  onChange={(event) =>
+                    updateFormField("line2", event.target.value)
+                  }
                   className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
                 />
                 <input
                   type="text"
                   placeholder="City"
                   value={form.city}
-                  onChange={(event) => updateFormField("city", event.target.value)}
+                  onChange={(event) =>
+                    updateFormField("city", event.target.value)
+                  }
                   className="rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
                 <input
                   type="text"
                   placeholder="State optional"
                   value={form.state}
-                  onChange={(event) => updateFormField("state", event.target.value)}
+                  onChange={(event) =>
+                    updateFormField("state", event.target.value)
+                  }
                   className="rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
                 <input
@@ -397,19 +407,27 @@ export default function CartClient() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-600">Discount</span>
-                  <span>-{formatMoney(preview.discount_total, preview.currency)}</span>
+                  <span>
+                    -{formatMoney(preview.discount_total, preview.currency)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-600">Shipping</span>
-                  <span>{formatMoney(preview.shipping_total, preview.currency)}</span>
+                  <span>
+                    {formatMoney(preview.shipping_total, preview.currency)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-600">Tax</span>
-                  <span>{formatMoney(preview.tax_total, preview.currency)}</span>
+                  <span>
+                    {formatMoney(preview.tax_total, preview.currency)}
+                  </span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-semibold text-slate-900">
                   <span>Total</span>
-                  <span>{formatMoney(preview.grand_total, preview.currency)}</span>
+                  <span>
+                    {formatMoney(preview.grand_total, preview.currency)}
+                  </span>
                 </div>
               </div>
             ) : null}
@@ -420,10 +438,12 @@ export default function CartClient() {
               onClick={handleCheckout}
               className="mt-6 w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
-              {isCheckingOut ? "Creating order..." : "Create pending order"}
+              {isCheckingOut ? "Redirecting to payment..." : "Pay with Stripe"}
             </button>
 
-            {message ? <p className="mt-4 text-sm text-slate-600">{message}</p> : null}
+            {message ? (
+              <p className="mt-4 text-sm text-slate-600">{message}</p>
+            ) : null}
           </aside>
         </div>
       )}

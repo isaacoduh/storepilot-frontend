@@ -54,7 +54,9 @@ export default async function OrderPage({
               className="flex justify-between gap-4 py-4"
             >
               <div>
-                <p className="font-medium text-slate-900">{item.product_name}</p>
+                <p className="font-medium text-slate-900">
+                  {item.product_name}
+                </p>
                 <p className="text-sm text-slate-500">
                   SKU: {item.product_sku} · Qty: {item.quantity}
                 </p>
