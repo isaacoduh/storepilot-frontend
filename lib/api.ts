@@ -92,3 +92,28 @@ export async function apiPost<TResponse, TRequest>(
     throw error;
   }
 }
+
+export async function apiPatch<TResponse, TRequest>(
+  path: string,
+  body: TRequest
+): Promise<TResponse> {
+  if (!API_BASE_URL) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured");
+  }
+
+  try {
+    const response = await apiClient.patch<TResponse>(path, body);
+    return response.data;
+  } catch (error) {
+    if (error instanceof AxiosError) {
+      const detail = error.response?.data?.detail;
+      throw new ApiError(
+        typeof detail === "string"
+          ? detail
+          : (detail?.message ?? "Request failed"),
+        error.response?.status ?? 500
+      );
+    }
+    throw error;
+  }
+}
